@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111417">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Расчёт шага и задержек сабвуферных массивов: End-fire, электронная арка и их сочетание.">
+<meta name="apple-mobile-web-app-title" content="Sub Calc">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<title>Soundvision Sub Calc · 7</title>
+<style>
+:root{color-scheme:dark;--bg:#111417;--surface:#191d21;--input:#111619;--line:#30383e;--text:#f2f5f6;--muted:#a5afb8;--accent:#78dfc3;--warn:#ffd28a;--bad:#ffa9a9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-width:0}button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.4;cursor:default}h1,h2,p{margin:0}[hidden]{display:none!important}.shell{width:min(920px,100%);margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}h1{font-size:23px;font-weight:690;letter-spacing:-.7px}.reset{font-size:13px;border:0;background:none;color:var(--muted);padding:10px 0 10px 12px;min-height:44px}
+.modebar{display:grid;grid-template-columns:1fr .85fr 1.45fr;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:12px}.modebar button{font-size:13px;font-weight:600;white-space:nowrap;min-height:44px;border:0;border-radius:8px;color:var(--muted);background:transparent;padding:7px 4px}.modebar button[aria-pressed=true]{color:var(--accent);background:#263b35;box-shadow:inset 0 0 0 1px #385d51}
+.workspace{display:grid;gap:12px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px}.field{display:grid;gap:5px;min-width:0;align-content:start}.field label{font-size:12px;font-weight:570;color:var(--muted);line-height:1.3}.with-unit{position:relative;min-width:0}.with-unit span{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+input,select{width:100%;min-width:0;min-height:44px;border:1px solid #3b454d;border-radius:8px;background:var(--input);padding:10px 11px;font-size:16px;font-variant-numeric:tabular-nums}select{padding-right:7px}input[readonly]{color:var(--muted)}input[aria-invalid=true]{border-color:var(--bad)}.with-unit input{padding-right:40px}input::placeholder{color:#87939e;opacity:1}details{margin-top:11px;border-top:1px solid var(--line)}summary{cursor:pointer;min-height:36px;padding:10px 0 0;color:var(--muted);font-size:13px;user-select:none}details[open] summary{margin-bottom:12px}.advanced-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);min-height:32px}.check input{width:19px;height:19px;min-height:0;accent-color:var(--accent);flex:none}.small-note{color:var(--muted);font-size:11px;line-height:1.45}.error{color:var(--bad);font-size:13px;margin-top:8px}
+.output{display:grid;gap:12px;min-width:0}.results{padding:0;overflow:hidden}.metric-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}#arc-results{grid-template-columns:minmax(0,1fr)}#end-results:not([hidden])+#arc-results{border-top:1px solid var(--line)}.metric{min-width:0;padding:13px 15px}.metric+.metric{border-left:1px solid var(--line)}.metric-label{color:var(--muted);font-size:12px;line-height:1.25;margin-bottom:4px}.metric-value{font-size:28px;line-height:1.12;font-weight:670;letter-spacing:-.8px;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:baseline;gap:4px}.metric-value .long-number{font-size:.76em;letter-spacing:-.4px}.metric-value .unit{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted)}.value-button{font:inherit;color:var(--accent);background:none;border:0;padding:0;min-height:34px;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}.value-button:hover{text-decoration:underline;text-underline-offset:4px}.message{border:1px solid #665135;border-radius:10px;padding:10px 12px;background:#282219;color:var(--warn);font-size:12px;line-height:1.45}.message p+p{margin-top:5px}.message.blocked{border-color:#754949;background:#2d1f20;color:var(--bad)}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.section-head h2{font-size:15px;font-weight:650;letter-spacing:-.15px}.minor{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.diagram{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}canvas{display:block;width:100%;height:130px;border-radius:8px;background:#14181b}.footprint{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted);margin-top:8px}.footprint strong{min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;text-align:right}.td-copy:disabled,.value-button:disabled{opacity:.55;cursor:default;text-decoration:none}.copy{background:none;border:0;color:var(--accent);font-size:12px;font-weight:600;min-height:40px;padding:8px 0 8px 10px;white-space:nowrap}.copy:hover{text-decoration:underline}.table-head{margin-bottom:0}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}th{font-size:11px;font-weight:530;line-height:1.25;color:var(--muted);padding:6px 0 8px;border-bottom:1px solid var(--line)}td{height:42px;padding:0 0;border-bottom:1px solid #2b3338}td:first-child,th:first-child{text-align:left;width:34%}td:nth-child(2),th:nth-child(2){width:34%}td:last-child,th:last-child{width:32%}td:first-child{font-weight:620}tbody tr:last-child td{border-bottom:0}.td-copy{min-height:42px;background:none;border:0;padding:0;min-width:58px;text-align:right;color:var(--accent);font-weight:650;font-size:17px;font-variant-numeric:tabular-nums}.td-copy:hover{text-decoration:underline}.offset-copy{color:var(--text);font-size:14px;font-weight:500}.table-note{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.45}.footer{font-size:11px;color:#929da6;text-align:center;padding:0 5px}
+.toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#284e40;border:1px solid #50816e;border-radius:10px;padding:10px 15px;z-index:10;font-size:13px;box-shadow:0 6px 20px #0005}.overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:15}.modal{width:min(520px,100%);background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:16px;display:grid;gap:12px}.modal h2{font-size:17px}.modal textarea{width:100%;height:180px;resize:vertical;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.5 ui-monospace,monospace}.modal .copy{justify-self:end}
+@media(min-width:740px){.shell{padding-top:32px}.modebar{max-width:330px}.workspace{grid-template-columns:280px minmax(0,1fr);gap:16px}.controls{padding:16px}.fields{grid-template-columns:1fr}.advanced-fields{gap:10px}.results .metric{padding:17px 19px}.metric-value{font-size:32px}.panel.plan{padding:16px 19px}.output{gap:14px}canvas{height:158px}}
+@media(max-width:365px){.shell{padding-left:12px;padding-right:12px}.panel{padding:12px}.results{padding:0}.metric{padding:12px}.metric-value{font-size:25px}.modebar button{font-size:12px}.fields{gap:9px}.section-head h2{font-size:14px}}
+.axis-note{margin-top:7px}.analysis-data .footprint{margin-top:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.analysis-data .footprint:last-of-type{border-bottom:0}.analysis-data .footprint strong{flex:none;max-width:52%}.check{min-height:44px}.guide{color:var(--muted);font-size:13px;line-height:1.55}.guide p+p{margin-top:8px}.guide strong{color:var(--text);font-weight:620}.message{font-size:13px}.message button{display:block;color:inherit;background:transparent;border:1px solid currentColor;border-radius:7px;padding:8px 10px;margin-top:9px;min-height:40px;font-size:13px}.message details{border-color:currentColor}.message summary{color:inherit}.metric-label{min-height:30px}.value-button.long-number{font-size:.76em}.table-note{font-size:12px}.small-note{font-size:12px}.metric .unit{flex:none}
+@media(min-width:740px){.workspace{grid-template-columns: minmax(270px,310px) minmax(0,1fr)}.metric-label{min-height:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><h1>Soundvision Sub Calc</h1><button class="reset" id="reset" type="button">Сбросить</button></header>
+<nav class="modebar" aria-label="Конфигурация">
+<button type="button" data-mode="pair" aria-pressed="false">End-fire</button>
+<button type="button" data-mode="arc" aria-pressed="false">Арка</button>
+<button type="button" data-mode="both" aria-pressed="true">End-fire + арка</button>
+</nav>
+<div id="startup-warning" class="message" role="status" style="margin-bottom:12px">Если вместо результатов видны прочерки, открой калькулятор в полноценном браузере, а не в предпросмотре HTML-файла.</div>
+<main class="workspace">
+<section class="panel controls" aria-label="Исходные параметры">
+<div class="fields">
+<div class="field"><label for="freq">Частота раздела SUB</label><div class="with-unit"><input id="freq" value="60" inputmode="decimal" autocomplete="off"><span>Гц</span></div></div>
+<div class="field"><label for="model">Сабвуфер</label><select id="model"><option value="ks28">KS28</option><option value="sb18">SB18</option><option value="ks21">KS21</option><option value="other">Другой</option></select></div>
+<div class="field" id="count-field"><label for="count" id="count-label">Количество пар</label><input id="count" value="5" inputmode="numeric" autocomplete="off"></div>
+<div class="field" id="angle-field"><label for="angle" id="angle-label">Расчётный угол арки</label><div class="with-unit"><input id="angle" value="100" inputmode="decimal" autocomplete="off"><span>°</span></div></div>
+</div>
+<details id="advanced">
+<summary>Настройки</summary>
+<div class="advanced-fields">
+<div class="wide" id="geo-field">
+<label class="check" for="geo"><input type="checkbox" id="geo">Оценить угол по аудитории</label>
+<div class="fields" id="geometry" hidden>
+<div class="field"><label for="width">Ширина зоны, м</label><input id="width" value="40" inputmode="decimal"></div>
+<div class="field"><label for="near">До 1-го ряда, м</label><input id="near" value="12" inputmode="decimal"></div>
+</div>
+</div>
+<div class="field" id="custom-width-field" hidden><label for="custom-width">Ширина корпуса, м</label><input id="custom-width" inputmode="decimal" placeholder="Неизвестно"></div>
+<div class="field" id="custom-depth-field" hidden><label for="custom-depth">Глубина корпуса, м</label><input id="custom-depth" inputmode="decimal" placeholder="Неизвестно"></div>
+<div class="field" id="depth-field"><label for="depth" id="depth-field-label">Смещение переднего, м</label><input id="depth" inputmode="decimal" placeholder="Авто"></div>
+<div class="field" id="spacing-field"><label for="spacing">Шаг между центрами, м</label><input id="spacing" inputmode="decimal" placeholder="Авто"></div>
+<div class="field" id="gap-field"><label for="gap" id="gap-label">Мин. зазор, м</label><input id="gap" value="0" inputmode="decimal"></div>
+<div class="field" id="end-field"><label for="endfreq">Частота end-fire, Гц</label><input id="endfreq" inputmode="decimal" placeholder="Кроссовер"></div>
+<div class="field"><label for="speed">Скорость звука, м/с</label><input id="speed" inputmode="decimal" value="343"></div>
+<div class="field" id="factor-field"><label for="factor">Множитель частоты арки</label><input id="factor" inputmode="decimal" value="1.5"></div>
+<div class="field" id="reserve-field"><label for="reserve">Запас шага, %</label><input id="reserve" inputmode="decimal" value="5"></div>
+<div class="wide small-note">Пустое поле = авто. Частота раздела — верхняя частота пресета SUB (например, 60 или 100 Гц).</div>
+
+</div>
+</details>
+<p id="invalid" class="error" role="status" hidden></p>
+</section>
+<div class="output">
+<section class="panel results" id="results" aria-label="Результаты расчёта">
+<div class="metric-row" id="end-results">
+<div class="metric"><div class="metric-label" id="depth-label">Смещение переднего саба</div><div class="metric-value"><button class="value-button" id="depth-result" title="Копировать смещение">—</button><span class="unit">м</span></div></div>
+<div class="metric"><div class="metric-label" id="delay-label">Задержка переднего саба</div><div class="metric-value"><button class="value-button" id="delay-result" title="Копировать задержку">—</button><span class="unit">мс</span></div></div>
+</div>
+<div class="metric-row" id="arc-results">
+<div class="metric"><div class="metric-label" id="step-label">Шаг между парами</div><div class="metric-value"><button class="value-button" id="step-result" title="Копировать шаг">—</button><span class="unit">м</span></div></div>
+</div>
+</section>
+<div id="warning" class="message" role="status" hidden></div>
+<section class="panel plan" id="plan-panel">
+<div class="diagram">
+<div class="section-head"><h2>Расстановка</h2><span class="minor" id="total"></span></div>
+<canvas id="plan" role="img" aria-label="Схема массива, вид сверху"></canvas>
+<p class="small-note axis-note">Вид сверху. +Y в зал; X вдоль ряда. Значения относительно исходной расстановки.</p>
+</div>
+<div id="group-section">
+<div class="section-head table-head"><h2 id="table-title">Group Delay</h2><button class="copy" id="copy-table">Копировать всё</button></div>
+<table aria-label="Задержки групп для Soundvision"><thead id="table-head"></thead><tbody id="table-body"></tbody></table>
+<p class="table-note" id="table-note"></p>
+<details id="extra-data"><summary>Дополнительные данные</summary>
+<div class="analysis-data">
+<div class="footprint" id="span-row"><span>Ширина по центрам</span><strong id="span-result">—</strong></div>
+<div class="footprint"><span>Общая ширина</span><strong id="footprint-width">—</strong></div>
+<div class="footprint"><span>Общая глубина</span><strong id="footprint-depth">—</strong></div>
+<div class="footprint" id="gap-x-row"><span id="gap-x-label">Зазор между парами</span><strong id="gap-x-result">—</strong></div>
+<div class="footprint" id="gap-y-row"><span>Зазор внутри пары</span><strong id="gap-y-result">—</strong></div>
+<div class="footprint" id="limit-row"><span>Предельный шаг</span><strong id="limit-result">—</strong></div>
+<div class="footprint" id="step-freq-row"><span>Частота расчёта шага</span><strong id="step-freq-result">—</strong></div>
+</div></details>
+<details id="formulas"><summary>Как рассчитано</summary><div id="formula-content" class="guide"></div></details>
+</div>
+</section>
+</div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" hidden>Скопировано</div>
+<div class="overlay" id="copy-fallback" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading"><h2 id="modal-heading">Копирование</h2><p class="small-note">Выделенный текст можно скопировать вручную.</p><textarea id="copy-text" readonly></textarea><button class="copy" id="close-copy">Закрыть</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const state={mode:'both'};
+const STORAGE_KEY='soundvision-calc:config:v5';
+const LEGACY_KEYS=['soundvision-calc:config:v4','soundvision-calc:config:v3','soundvision-calc:config:v2'];
+const defaults=Object.freeze({freq:'60',count:'5',angle:'100',model:'ks28',depth:'',spacing:'',endfreq:'',speed:'343',factor:'1.5',reserve:'5',width:'40',near:'12','custom-width':'','custom-depth':'',gap:'0'});
+// Nominal W/D in metres, horizontal position, manufacturer product specifications.
+// https://www.l-acoustics.com/products/ks28/
+// https://www.l-acoustics.com/products/sb18/
+// https://www.l-acoustics.com/products/ks21/
+const cabinets=Object.freeze({
+ ks28:{name:'KS28',width:1.340,height:0.550,depth:0.719},
+ sb18:{name:'SB18',width:0.750,height:0.553,depth:0.707},
+ ks21:{name:'KS21',width:0.764,height:0.571,depth:0.601}
+});
+let current=null,toastTimer,previousFocus;
+const anyArc=()=>state.mode!=='pair';
+const anyPair=()=>state.mode!=='arc';
+const horizontalCabinet=model=>cabinets[model]?{...cabinets[model]}:null;
+const round=(x,p=2)=>Number(x.toFixed(p));
+const fmt=(x,p=2)=>Number.isFinite(x)?x.toFixed(p):'—';
+const fmtM=x=>{if(!Number.isFinite(x))return '—';for(let p=2;p<4;p++)if(Math.abs(x-round(x,p))<1e-8)return fmt(x,p);return fmt(x,4)};
+const EPS=1e-9;
+// Keep the normal 0.1 m grid, but refine it when rounding would cause a collision.
+// The half-wavelength limit is strict. Reserve can be reduced only with an explicit notice.
+function automaticSpacing(limit,reserve,cabinet,gap=0){
+ const target=limit*(1-reserve/100),min=cabinet?cabinet.width+gap:.1;
+ function floorGrid(bound,inc){
+  let x=round(Math.floor((bound+EPS)/inc)*inc,3);
+  if(x>=limit-EPS)x=round(x-inc,3);
+  return x;
+ }
+ const preferred=Math.max(.1,floorGrid(target,.1));
+ for(const increment of [.1,.01,.001]){
+  const value=floorGrid(target,increment);
+  if(value>=min-EPS&&value>0&&value<limit-EPS)return {value,status:'ok'};
+ }
+ for(const increment of [.01,.001]){
+  const value=round(Math.ceil((min-EPS)/increment)*increment,3);
+  if(value>0&&value<limit-EPS)return {value,status:'reserve'};
+ }
+ // A custom dimension can have <1 mm headroom after rounding. Keep the requested
+ // theoretical spacing visible, but do not claim that a physically valid plan exists.
+ return {value:preferred,status:'impossible'};
+}
+function automaticDepth(ideal,cabinet,gap=0){
+ const value=round(ideal);
+ const min=cabinet?cabinet.depth+gap:0;
+ if(!cabinet||value>=min-EPS)return {value,adjusted:false};
+ return {value:round(Math.ceil((min-EPS)*100)/100),adjusted:true};
+}
+function footprint(r){
+ if(!r.cabinet)return null;
+ return {width:r.span+r.cabinet.width,depth:(r.mode==='arc'?0:r.depth)+r.cabinet.depth};
+}
+function layoutRects(r){
+ if(!r.cabinet)return [];
+ const paired=r.mode!=='arc',w=r.cabinet.width,d=r.cabinet.depth;
+ return r.points.flatMap(p=>paired?[{x:p.x,y:r.depth/2,w,d,front:true,name:p.name},{x:p.x,y:-r.depth/2,w,d,front:false,name:p.name}]:[{x:p.x,y:0,w,d,front:true,name:p.name}]);
+}
+let storageActive=true;
+function saveConfig(){
+ if(!current||!storageActive)return;
+ try{const fields=Object.fromEntries(Object.keys(defaults).map(id=>[id,$(id).value]));
+ localStorage.setItem(STORAGE_KEY,JSON.stringify({mode:state.mode,geo:$('geo').checked,fields}));
+ }catch{storageActive=false}
+}
+function restoreConfig(){
+ try{
+ const raw=localStorage.getItem(STORAGE_KEY)||LEGACY_KEYS.map(key=>localStorage.getItem(key)).find(Boolean);if(!raw)return;
+ const config=JSON.parse(raw);
+ if(!config||typeof config!=='object')return;
+ if(['pair','arc','both'].includes(config.mode))state.mode=config.mode;
+ if(typeof config.geo==='boolean')$('geo').checked=config.geo;
+ for(const id of Object.keys(defaults)){
+ const val=config.fields?.[id];
+ if(typeof val!=='string'||val.length>30)continue;
+ if(id==='model'&&!['ks28','sb18','ks21','other'].includes(val))continue;
+ $(id).value=val;
+ }
+ }catch{storageActive=false}
+}
+const clean=x=>String(x).trim().replace(',','.');
+const num=id=>{const t=clean($(id).value);return t!==''&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)?Number(t):NaN};
+function calculate(p){
+ const limit=p.c/(2*p.f*p.factor);
+ const span=(p.n-1)*p.step;
+ const angle=p.geo?Math.atan2(Math.max(0,(p.width-span)/2),p.near)*360/Math.PI:p.angle;
+ const R=angle===0?Infinity:span/2/Math.tan(angle*Math.PI/360);
+ const nearest=p.n%2?0:p.step/2;
+ const delay=p.depth/p.c*1000;
+ const points=Array.from({length:p.n},(_,i)=>{
+ const x=(i-(p.n-1)/2)*p.step;
+ const t=angle===0?0:1000*(x*x-nearest*nearest)/(Math.hypot(R,x)+Math.hypot(R,nearest))/p.c;
+ return {x,t:round(Math.max(0,t)),name:Math.abs(x)<1e-10?'C':(x<0?'L':'R')+Math.ceil(Math.abs(x/p.step)-1e-8)};
+ });
+ const groups=points.filter(z=>z.x>=-1e-9).sort((a,b)=>a.x-b.x).map(z=>({...z,name:Math.abs(z.x)<1e-10?'C':z.name.replace('R','L')+' / '+z.name}));
+ return {...p,span,angle,R,limit,delay,points,groups};
+}
+function refresh(){
+ let error='';const warnings=[];let blocked=false;
+ document.querySelectorAll('input').forEach(el=>el.removeAttribute('aria-invalid'));
+ function read(id,min,max,integer=false,fallback=null){
+ const el=$(id);if(fallback!==null&&!clean(el.value))return fallback;
+ const v=num(id);const ok=Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v));el.setAttribute('aria-invalid',String(!ok));
+ if(!ok){error='Проверь выделенное поле.';if(el.closest('details'))$('advanced').open=true}
+ return v;
+ }
+ const f=read('freq',20,200),c=read('speed',300,380),model=$('model').value;
+ let cabinet=horizontalCabinet(model);
+ if(model==='other'&&(clean($('custom-width').value)||clean($('custom-depth').value))){
+ const w=round(read('custom-width',.1,10),3),d=round(read('custom-depth',.1,10),3);
+ if(Number.isFinite(w+d))cabinet={name:'Корпус',width:w,depth:d};
+ }
+ const factor=anyArc()?read('factor',1,3):1.5,reserve=anyArc()?read('reserve',0,30):5;
+ const gap=round(read('gap',0,5,false,0),3);
+ const endfreq=anyPair()?read('endfreq',20,200,false,f):f;
+ const depthIdeal=c/(4*endfreq),lim=c/(2*f*factor);
+ const depthAuto=automaticDepth(depthIdeal,cabinet,gap);
+ const spacingAuto=automaticSpacing(lim,reserve,cabinet,gap);
+ const manualDepth=anyPair()&&!!clean($('depth').value),manualStep=anyArc()&&!!clean($('spacing').value);
+ const depth=anyPair()?round(read('depth',.1,10,false,depthAuto.value),3):0;
+ const step=anyArc()?round(read('spacing',.1,20,false,spacingAuto.value),3):0;
+ const n=anyArc()?read('count',3,64,true):1;
+ const geo=anyArc()&&$('geo').checked;
+ const angle=anyArc()&&!geo?read('angle',0,179.99):0;
+ const width=geo?read('width',.1,500):0,near=geo?read('near',.1,500):0;
+ $('depth').placeholder=fmtM(depthAuto.value)+' (авто)';$('spacing').placeholder=fmtM(spacingAuto.value)+' (авто)';$('endfreq').placeholder=fmtM(f)+' (авто)';
+ if(error||![f,c,factor,reserve,gap,endfreq,depth,step,n,angle,width,near].every(Number.isFinite)){
+ current=null;$('invalid').hidden=false;$('invalid').textContent=error||'Проверь исходные данные.';$('warning').hidden=true;$('results').hidden=true;$('plan-panel').hidden=true;return
+ }
+ $('invalid').hidden=true;$('results').hidden=false;$('plan-panel').hidden=false;
+ current=calculate({n,step,c,f,endfreq,depth,angle,width,near,factor,reserve,gap,geo,model,cabinet,mode:state.mode});const r=current;
+ if(geo)$('angle').value=fmt(r.angle,2);
+ const m=x=>fmtM(x)+' м';
+ const name=cabinet?.name||'корпуса';
+ let fixStep=null;
+ if(cabinet){
+ if(anyPair()&&depth<cabinet.depth-EPS){warnings.push('Сабы в паре пересекаются: смещение должно быть не меньше '+m(cabinet.depth)+'. Увеличь смещение.');blocked=true}
+ if(anyArc()&&step<cabinet.width-EPS){
+  warnings.push(name+' не помещаются: корпус '+m(cabinet.width)+', шаг '+m(step)+'. '+(lim<=cabinet.width+EPS?'Выбери другую модель или подходящий пресет.':'Увеличь шаг.'));
+  blocked=true;fixStep=round(Math.ceil((cabinet.width+gap-EPS)*1000)/1000,3);
+ }
+ if(anyArc()&&step>=cabinet.width-EPS&&step<cabinet.width+gap-EPS)warnings.push('Зазор между сабами меньше заданного. Увеличь шаг.');
+ if(anyPair()&&depth>=cabinet.depth-EPS&&depth<cabinet.depth+gap-EPS)warnings.push('Зазор внутри пары меньше заданного. Увеличь смещение.');
+ }else warnings.push('Размеры неизвестны. Введи ширину и глубину корпуса, чтобы проверить расстановку.');
+ if(anyArc()&&!manualStep&&spacingAuto.status==='reserve')warnings.push('Шаг увеличен до '+m(step)+', чтобы корпуса и заданный зазор поместились.');
+ if(anyArc()&&!manualStep&&spacingAuto.status==='impossible'&&!blocked)warnings.push('Не получается сохранить заданный зазор и рекомендуемый шаг. Измени зазор или шаг.');
+ if(anyArc()&&step>=lim-EPS)warnings.push('Шаг '+m(step)+' не укладывается в рекомендуемый предел ('+fmt(lim,3)+' м). Возможны провалы в покрытии.');
+ if(anyArc()&&blocked&&cabinet&&lim<cabinet.width+gap-EPS)warnings.push('Рекомендуемый предел шага — '+fmt(lim,3)+' м.');
+ if(anyPair()&&!manualDepth&&depthAuto.adjusted){
+ warnings.push('Смещение увеличено, чтобы корпуса и зазор поместились. Расчётное подавление сзади теперь около '+fmt(c/(4*depth),1)+' Гц.');
+ }else if(anyPair()&&Math.abs(depth-depthIdeal)>.02)warnings.push('С таким смещением подавление сзади рассчитано примерно на '+fmt(c/(4*depth),1)+' Гц.');
+ if(anyArc()&&r.span<c/f)warnings.push('Массив короткий для '+fmt(f,0)+' Гц. Равномерность и дальность проверь в Soundvision.');
+ if(geo&&width<=r.span)warnings.push('Аудитория уже массива. Проверь покрытие первых рядов.');
+ if(anyArc()&&r.angle>=170)warnings.push('Очень широкий угол. Проверь покрытие первых рядов.');
+ r.blocked=blocked;
+ $('warning').classList.toggle('blocked',blocked);
+ $('warning').replaceChildren(...warnings.map(s=>{const p=document.createElement('p');p.textContent=s;return p}));
+ if(fixStep!==null){const b=document.createElement('button');b.type='button';b.textContent='Шаг по корпусу: '+fmtM(fixStep)+' м';b.addEventListener('click',()=>{$('spacing').value=fmtM(fixStep);refresh()});$('warning').append(b)}
+ $('warning').hidden=!warnings.length;
+ render(r);draw();saveConfig();
+}
+function value(id,v,formatter=fmt){const el=$(id);const text=formatter(v);el.textContent=text;el.dataset.copy=text;el.setAttribute('aria-label',(el.title||'Копировать')+': '+text);el.disabled=!!current?.blocked;el.classList.toggle('long-number',text.length>6)}
+function render(r){
+ value('depth-result',r.depth,fmtM);value('delay-result',r.delay);value('step-result',r.step,fmtM);
+ const size=footprint(r),paired=anyPair(),arc=anyArc();
+ const dims=r.cabinet;
+ const metres=x=>fmtM(x)+' м';
+ const gapText=dist=>dist<-EPS?'Пересечение '+metres(-dist):metres(Math.max(0,dist));
+ $('span-row').hidden=!arc;
+ $('span-result').textContent=metres(r.span);
+ $('footprint-width').textContent=size?metres(size.width):'Неизвестно';
+ $('footprint-depth').textContent=size?metres(size.depth):'Неизвестно';
+ $('gap-x-row').hidden=!arc;
+ $('gap-x-label').textContent=paired?'Зазор между парами':'Зазор между сабвуферами';
+ $('gap-x-result').textContent=dims?gapText(r.step-dims.width):'Неизвестно';
+ $('gap-y-row').hidden=!paired;
+ $('gap-y-result').textContent=dims?gapText(r.depth-dims.depth):'Неизвестно';
+ $('limit-row').hidden=!arc;
+ $('limit-result').textContent=fmt(r.limit,3)+' м';
+ $('step-freq-row').hidden=!arc;
+ $('step-freq-result').textContent=fmtM(r.f*r.factor)+' Гц';
+ $('copy-table').disabled=!!r.blocked;
+ $('total').textContent=(r.n*(paired?2:1))+' саб.'+(arc?' · '+fmt(r.angle,0)+'°':'');
+ const cell=(n,display=n,cls='')=>'<button class="td-copy '+cls+'" data-copy="'+n+'" aria-label="Копировать '+n+'">'+display+'</button>';
+ if(!arc){
+ $('table-title').textContent='Для Soundvision';
+ $('table-head').innerHTML='<tr><th>Источник</th><th>Сдвиг Y, м</th><th>Delay, мс</th></tr>';
+ $('table-body').innerHTML='<tr><td>Задний (B)</td><td>0.00</td><td>0.00</td></tr><tr><td>Передний (F)</td><td>'+cell(fmtM(r.depth))+'</td><td>'+cell(fmt(r.delay))+'</td></tr>';
+ $('table-note').textContent='Одинаковый пресет, ориентация и полярность.';
+ }else{
+ $('table-title').textContent=paired?'Group Delay':'Delay источников';
+ $('table-head').innerHTML='<tr><th>'+(paired?'Группа':'Сабвуфер')+'</th><th>От центра X, м</th><th>Delay, мс</th></tr>';
+ $('table-body').innerHTML=r.groups.map(z=>'<tr><td>'+z.name+'</td><td>'+cell(fmtM(z.x),(z.x>1e-9?'±':'')+fmtM(z.x),'offset-copy')+'</td><td>'+cell(fmt(z.t))+'</td></tr>').join('');
+ $('table-note').textContent=paired?'Source Delay переднего: '+fmt(r.delay)+' мс. Group Delay добавляется всей паре.':'Симметричные сабвуферы получают одинаковый Delay.';
+ if(r.n%2===0)$('table-note').textContent+=' Начни с ± половины шага.';
+ }
+ if(r.blocked)$('table-body').querySelectorAll('button').forEach(b=>b.disabled=true);
+ const formula=[];
+ if(paired)formula.push('<strong>End-fire.</strong> Опорная частота '+fmtM(r.endfreq)+' Гц. Идеальное смещение = c / (4 × f) = '+fmt(r.c/(4*r.endfreq),3)+' м. Delay = фактическое смещение / c × 1000 = '+fmt(r.delay)+' мс. В идеальной модели противоположное направление ослабляется около '+fmt(r.c/(4*r.depth),1)+' Гц. Это не гарантия широкополосного подавления.');
+ if(arc){
+ formula.push('<strong>Шаг.</strong> По учебной методике частота шага = '+fmtM(r.f)+' × '+fmtM(r.factor)+' = '+fmtM(r.f*r.factor)+' Гц. Предел = c / (2 × f шага) = '+fmt(r.limit,3)+' м. Автошаг учитывает размер корпуса и стремится сохранить запас '+fmtM(r.reserve)+'%. Выбор запаса и округление шага — инженерные приближения.');
+ formula.push('<strong>Арка.</strong> Модель виртуального источника: R = (ширина по центрам / 2) / tan(угол / 2). Delay(x) = (√(R² + x²) − √(R² + x₀²)) / c × 1000; x₀ — положение ближайшего к оси элемента. Угол '+fmtM(r.angle)+'° — геометрический, а не гарантированное акустическое раскрытие. При 0° задержки равны нулю. Модель виртуального источника — инженерное приближение. Акустическое покрытие необходимо проверять в Soundvision.');
+ }
+ if(dims)formula.push('<strong>Размеры.</strong> Размеры '+dims.name+(dims.height?' (горизонтальное положение)':'')+': ширина '+fmtM(dims.width)+' м, глубина '+fmtM(dims.depth)+' м'+(dims.height?', высота '+fmtM(dims.height)+' м':'')+'. Зазор = шаг − размер корпуса. Ширина = (N − 1) × шаг + ширина корпуса. Координата Soundvision у наземного источника — спереди внизу корпуса №1, а не акустический центр. Одинаковые корпуса позволяют использовать относительные смещения; проверь механические зазоры и допустимость установки.');
+ formula.push('Скорость звука: '+fmtM(r.c)+' м/с. Справочные данные: документация Soundvision 2026.4, паспортные габариты <a href="https://www.l-acoustics.com/products/ks28/">KS28</a>, <a href="https://www.l-acoustics.com/products/sb18/">SB18</a>, <a href="https://www.l-acoustics.com/products/ks21/">KS21</a>.');
+ $('formula-content').innerHTML=formula.map(x=>'<p>'+x+'</p>').join('');
+}
+function draw(){
+ if(!current||$('plan-panel').hidden)return;
+ const canvas=$('plan'),rect=canvas.getBoundingClientRect(),W=rect.width,H=rect.height;if(W<=0||H<=0)return;
+ const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+ const r=current,paired=anyPair(),cx=W/2,cy=(H+3)/2;
+ const label=(s,x,y,color='#a5afb8',size=10,align='center')=>{ctx.font='500 '+size+'px system-ui';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(s,x,y)};
+ const box=(x,y,w,h,fill,border)=>{ctx.fillStyle=fill;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-w/2,y-h/2,w,h,Math.min(3,w/4,h/4));else ctx.rect(x-w/2,y-h/2,w,h);ctx.fill();if(border&&w>=5&&h>=5){ctx.strokeStyle=border;ctx.lineWidth=1;ctx.stroke()}};
+ label('↑ В зал',cx,12,'#b3c5bf',11);
+ ctx.strokeStyle='#364348';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,22);ctx.lineTo(cx,H-16);ctx.stroke();
+ const size=footprint(r);
+ if(size){
+  // Identical horizontal and vertical scale, including the complete cabinet extents.
+  const scale=Math.min((W-52)/size.width,(H-51)/size.depth);
+  const xToScreen=x=>cx+x*scale,yToScreen=y=>cy-y*scale;
+  const rects=layoutRects(r);
+  for(const item of rects){
+   const center=item.name==='C',fill=r.blocked?(item.front?'rgba(181,83,85,0.82)':'rgba(126,65,68,0.8)'):item.front?(center?'#8be8ce':'#4ba58e'):(center?'#7b929c':'#526973');
+   box(xToScreen(item.x),yToScreen(item.y),item.w*scale,item.d*scale,fill,r.blocked?'#f4a1a1':null);
+  }
+  if(paired){
+   const x=cx+size.width*scale/2+7;
+   label('F',x,yToScreen(r.depth/2),'#78dfc3',11,'left');
+   label('B',x,yToScreen(-r.depth/2),'#a5afb8',11,'left');
+  }
+  if(r.n>1&&r.step*scale>=27){
+   const y=cy+size.depth*scale/2+9;
+   for(const p of r.points)label(p.name,xToScreen(p.x),y,'#b2bfc6',10);
+  }
+  canvas.setAttribute('aria-label','Вид сверху, '+r.n*(paired?2:1)+' сабвуферов, габариты '+fmtM(size.width)+' × '+fmtM(size.depth)+' м'+(r.blocked?', пересечение корпусов':''));
+ }else{
+  // No invented physical dimensions for an unlisted/unknown model.
+  const stepPx=r.n===1?46:Math.min(65,(W-28)/r.n),bw=Math.min(40,stepPx*.73),bh=paired?16:21;
+  for(let i=0;i<r.n;i++){
+   const p=r.points[i],x=cx+(i-(r.n-1)/2)*stepPx;
+   if(paired)box(x,cy+18,bw,bh,'#526973');
+   box(x,paired?cy-18:cy,bw,bh,'#4ba58e');
+   if(r.step>0&&stepPx>=27)label(p.name,x,cy+(paired?36:24),'#b2bfc6',10);
+  }
+  canvas.setAttribute('aria-label','Условная схема; габариты корпусов неизвестны');
+ }
+ label('Сцена',10,H-8,'#88959e',10,'left');
+}
+function uiMode(){
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));
+ for(const id of ['depth-field','end-field','end-results'])$(id).hidden=!anyPair();
+ for(const id of ['count-field','angle-field','factor-field','geo-field','arc-results','spacing-field','reserve-field'])$(id).hidden=!anyArc();
+ const custom=$('model').value==='other';
+ $('count-label').textContent=anyPair()?'Количество пар':'Количество сабвуферов';
+ $('step-label').textContent=anyPair()?'Шаг между парами':'Шаг между сабвуферами';
+ $('geometry').hidden=!$('geo').checked;$('angle').readOnly=$('geo').checked;
+ $('custom-width-field').hidden=!custom;$('custom-depth-field').hidden=!custom;
+ refresh();
+}
+function tsv(){
+ const r=current;if(!r)return '';
+ if(!anyArc())return ['Source\tOffset_m\tDelay_ms','B\t0.00\t0.00','F\t'+fmtM(r.depth)+'\t'+fmt(r.delay)].join('\n');
+ return ['Group\tX_m\t'+(anyPair()?'GroupDelay_ms\tRearY_m\tFrontY_m\tRearSourceDelay_ms\tFrontSourceDelay_ms':'Delay_ms'),...r.points.map(z=>[z.name,fmtM(z.x),fmt(z.t),...(anyPair()?['0.00',fmtM(r.depth),'0.00',fmt(r.delay)]:[])].join('\t'))].join('\n');
+}
+async function copy(value){
+ if(!value)return;let ok=false;
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);ok=true}}catch{}
+ if(!ok){const a=document.createElement('textarea');a.value=value;a.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,a.value.length);try{ok=document.execCommand('copy')}catch{}a.remove()}
+ if(!ok){previousFocus=document.activeElement;$('copy-text').value=value;$('copy-fallback').hidden=false;$('copy-text').focus();$('copy-text').select();return}
+ clearTimeout(toastTimer);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,1500);
+}
+function closeCopy(){$('copy-fallback').hidden=true;if(previousFocus&&previousFocus.focus)previousFocus.focus()}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.mode;uiMode()}));
+document.querySelectorAll('input:not([type=checkbox])').forEach(el=>el.addEventListener('input',refresh));
+$('geo').addEventListener('change',uiMode);$('model').addEventListener('change',uiMode);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b&&current&&!current.blocked)copy(b.dataset.copy)});
+$('copy-table').addEventListener('click',()=>{if(current&&!current.blocked)copy(tsv())});$('close-copy').addEventListener('click',closeCopy);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCopy()});
+$('reset').addEventListener('click',()=>{state.mode='both';for(const [id,val] of Object.entries(defaults))$(id).value=val;$('geo').checked=false;$('advanced').open=false;$('extra-data').open=false;$('formulas').open=false;uiMode()});
+if(typeof ResizeObserver==='function')new ResizeObserver(draw).observe($('plan'));else window.addEventListener('resize',draw);
+restoreConfig();uiMode();$('startup-warning').hidden=true;
+</script>
+<script src="./pwa-v7.js" defer></script>
+</body>
+</html>
