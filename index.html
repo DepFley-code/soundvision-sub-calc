@@ -39,7 +39,7 @@ input,select{width:100%;min-width:0;min-height:44px;border:1px solid #3b454d;bor
 <button type="button" data-mode="arc" aria-pressed="false">Арка</button>
 <button type="button" data-mode="both" aria-pressed="true">End-fire + арка</button>
 </nav>
-<div id="startup-warning" class="message" role="status" style="margin-bottom:12px">Если вместо результатов видны прочерки, открой калькулятор в полноценном браузере, а не в предпросмотре HTML-файла.</div>
+<div id="startup-warning" class="message" role="status" style="margin-bottom:12px">Если вместо результатов видны прочерки, откройте калькулятор в полноценном браузере, а не в предпросмотре HTML-файла.</div>
 <main class="workspace">
 <section class="panel controls" aria-label="Исходные параметры">
 <div class="fields">
@@ -218,7 +218,7 @@ function refresh(){
  function read(id,min,max,integer=false,fallback=null){
  const el=$(id);if(fallback!==null&&!clean(el.value))return fallback;
  const v=num(id);const ok=Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v));el.setAttribute('aria-invalid',String(!ok));
- if(!ok){error='Проверь выделенное поле.';if(el.closest('details'))$('advanced').open=true}
+ if(!ok){error='Проверьте выделенное поле.';if(el.closest('details'))$('advanced').open=true}
  return v;
  }
  const f=read('freq',20,200),c=read('speed',300,380),model=$('model').value;
@@ -242,7 +242,7 @@ function refresh(){
  const width=geo?read('width',.1,500):0,near=geo?read('near',.1,500):0;
  $('depth').placeholder=fmtM(depthAuto.value)+' (авто)';$('spacing').placeholder=fmtM(spacingAuto.value)+' (авто)';$('endfreq').placeholder=fmtM(f)+' (авто)';
  if(error||![f,c,factor,reserve,gap,endfreq,depth,step,n,angle,width,near].every(Number.isFinite)){
- current=null;$('invalid').hidden=false;$('invalid').textContent=error||'Проверь исходные данные.';$('warning').hidden=true;$('results').hidden=true;$('plan-panel').hidden=true;return
+ current=null;$('invalid').hidden=false;$('invalid').textContent=error||'Проверьте исходные данные.';$('warning').hidden=true;$('results').hidden=true;$('plan-panel').hidden=true;return
  }
  $('invalid').hidden=true;$('results').hidden=false;$('plan-panel').hidden=false;
  current=calculate({n,step,c,f,endfreq,depth,angle,width,near,factor,reserve,gap,geo,model,cabinet,mode:state.mode});const r=current;
@@ -251,24 +251,24 @@ function refresh(){
  const name=cabinet?.name||'корпуса';
  let fixStep=null;
  if(cabinet){
- if(anyPair()&&depth<cabinet.depth-EPS){warnings.push('Сабы в паре пересекаются: смещение должно быть не меньше '+m(cabinet.depth)+'. Увеличь смещение.');blocked=true}
+ if(anyPair()&&depth<cabinet.depth-EPS){warnings.push('Сабы в паре пересекаются: смещение должно быть не меньше '+m(cabinet.depth)+'. Увеличьте смещение.');blocked=true}
  if(anyArc()&&step<cabinet.width-EPS){
-  warnings.push(name+' не помещаются: корпус '+m(cabinet.width)+', шаг '+m(step)+'. '+(lim<=cabinet.width+EPS?'Выбери другую модель или подходящий пресет.':'Увеличь шаг.'));
+  warnings.push(name+' не помещаются: корпус '+m(cabinet.width)+', шаг '+m(step)+'. '+(lim<=cabinet.width+EPS?'Выберите другую модель или подходящий пресет.':'Увеличьте шаг.'));
   blocked=true;fixStep=round(Math.ceil((cabinet.width+gap-EPS)*1000)/1000,3);
  }
- if(anyArc()&&step>=cabinet.width-EPS&&step<cabinet.width+gap-EPS)warnings.push('Зазор между сабами меньше заданного. Увеличь шаг.');
- if(anyPair()&&depth>=cabinet.depth-EPS&&depth<cabinet.depth+gap-EPS)warnings.push('Зазор внутри пары меньше заданного. Увеличь смещение.');
- }else warnings.push('Размеры неизвестны. Введи ширину и глубину корпуса, чтобы проверить расстановку.');
+ if(anyArc()&&step>=cabinet.width-EPS&&step<cabinet.width+gap-EPS)warnings.push('Зазор между сабами меньше заданного. Увеличьте шаг.');
+ if(anyPair()&&depth>=cabinet.depth-EPS&&depth<cabinet.depth+gap-EPS)warnings.push('Зазор внутри пары меньше заданного. Увеличьте смещение.');
+ }else warnings.push('Размеры неизвестны. Введите ширину и глубину корпуса, чтобы проверить расстановку.');
  if(anyArc()&&!manualStep&&spacingAuto.status==='reserve')warnings.push('Шаг увеличен до '+m(step)+', чтобы корпуса и заданный зазор поместились.');
- if(anyArc()&&!manualStep&&spacingAuto.status==='impossible'&&!blocked)warnings.push('Не получается сохранить заданный зазор и рекомендуемый шаг. Измени зазор или шаг.');
+ if(anyArc()&&!manualStep&&spacingAuto.status==='impossible'&&!blocked)warnings.push('Не получается сохранить заданный зазор и рекомендуемый шаг. Измените зазор или шаг.');
  if(anyArc()&&step>=lim-EPS)warnings.push('Шаг '+m(step)+' не укладывается в рекомендуемый предел ('+fmt(lim,3)+' м). Возможны провалы в покрытии.');
  if(anyArc()&&blocked&&cabinet&&lim<cabinet.width+gap-EPS)warnings.push('Рекомендуемый предел шага — '+fmt(lim,3)+' м.');
  if(anyPair()&&!manualDepth&&depthAuto.adjusted){
  warnings.push('Смещение увеличено, чтобы корпуса и зазор поместились. Расчётное подавление сзади теперь около '+fmt(c/(4*depth),1)+' Гц.');
  }else if(anyPair()&&Math.abs(depth-depthIdeal)>.02)warnings.push('С таким смещением подавление сзади рассчитано примерно на '+fmt(c/(4*depth),1)+' Гц.');
- if(anyArc()&&r.span<c/f)warnings.push('Массив короткий для '+fmt(f,0)+' Гц. Равномерность и дальность проверь в Soundvision.');
- if(geo&&width<=r.span)warnings.push('Аудитория уже массива. Проверь покрытие первых рядов.');
- if(anyArc()&&r.angle>=170)warnings.push('Очень широкий угол. Проверь покрытие первых рядов.');
+ if(anyArc()&&r.span<c/f)warnings.push('Массив короткий для '+fmt(f,0)+' Гц. Равномерность и дальность проверьте в Soundvision.');
+ if(geo&&width<=r.span)warnings.push('Аудитория уже массива. Проверьте покрытие первых рядов.');
+ if(anyArc()&&r.angle>=170)warnings.push('Очень широкий угол. Проверьте покрытие первых рядов.');
  r.blocked=blocked;
  $('warning').classList.toggle('blocked',blocked);
  $('warning').replaceChildren(...warnings.map(s=>{const p=document.createElement('p');p.textContent=s;return p}));
@@ -309,7 +309,7 @@ function render(r){
  $('table-head').innerHTML='<tr><th>'+(paired?'Группа':'Сабвуфер')+'</th><th>От центра X, м</th><th>Delay, мс</th></tr>';
  $('table-body').innerHTML=r.groups.map(z=>'<tr><td>'+z.name+'</td><td>'+cell(fmtM(z.x),(z.x>1e-9?'±':'')+fmtM(z.x),'offset-copy')+'</td><td>'+cell(fmt(z.t))+'</td></tr>').join('');
  $('table-note').textContent=paired?'Source Delay переднего: '+fmt(r.delay)+' мс. Group Delay добавляется всей паре.':'Симметричные сабвуферы получают одинаковый Delay.';
- if(r.n%2===0)$('table-note').textContent+=' Начни с ± половины шага.';
+ if(r.n%2===0)$('table-note').textContent+=' Начните с ± половины шага.';
  }
  if(r.blocked)$('table-body').querySelectorAll('button').forEach(b=>b.disabled=true);
  const formula=[];
@@ -318,7 +318,7 @@ function render(r){
  formula.push('<strong>Шаг.</strong> По учебной методике частота шага = '+fmtM(r.f)+' × '+fmtM(r.factor)+' = '+fmtM(r.f*r.factor)+' Гц. Предел = c / (2 × f шага) = '+fmt(r.limit,3)+' м. Автошаг учитывает размер корпуса и стремится сохранить запас '+fmtM(r.reserve)+'%. Выбор запаса и округление шага — инженерные приближения.');
  formula.push('<strong>Арка.</strong> Модель виртуального источника: R = (ширина по центрам / 2) / tan(угол / 2). Delay(x) = (√(R² + x²) − √(R² + x₀²)) / c × 1000; x₀ — положение ближайшего к оси элемента. Угол '+fmtM(r.angle)+'° — геометрический, а не гарантированное акустическое раскрытие. При 0° задержки равны нулю. Модель виртуального источника — инженерное приближение. Акустическое покрытие необходимо проверять в Soundvision.');
  }
- if(dims)formula.push('<strong>Размеры.</strong> Размеры '+dims.name+(dims.height?' (горизонтальное положение)':'')+': ширина '+fmtM(dims.width)+' м, глубина '+fmtM(dims.depth)+' м'+(dims.height?', высота '+fmtM(dims.height)+' м':'')+'. Зазор = шаг − размер корпуса. Ширина = (N − 1) × шаг + ширина корпуса. Координата Soundvision у наземного источника — спереди внизу корпуса №1, а не акустический центр. Одинаковые корпуса позволяют использовать относительные смещения; проверь механические зазоры и допустимость установки.');
+ if(dims)formula.push('<strong>Размеры.</strong> Размеры '+dims.name+(dims.height?' (горизонтальное положение)':'')+': ширина '+fmtM(dims.width)+' м, глубина '+fmtM(dims.depth)+' м'+(dims.height?', высота '+fmtM(dims.height)+' м':'')+'. Зазор = шаг − размер корпуса. Ширина = (N − 1) × шаг + ширина корпуса. Координата Soundvision у наземного источника — спереди внизу корпуса №1, а не акустический центр. Одинаковые корпуса позволяют использовать относительные смещения; проверьте механические зазоры и допустимость установки.');
  formula.push('Скорость звука: '+fmtM(r.c)+' м/с. Справочные данные: документация Soundvision 2026.4, паспортные габариты <a href="https://www.l-acoustics.com/products/ks28/">KS28</a>, <a href="https://www.l-acoustics.com/products/sb18/">SB18</a>, <a href="https://www.l-acoustics.com/products/ks21/">KS21</a>.');
  $('formula-content').innerHTML=formula.map(x=>'<p>'+x+'</p>').join('');
 }

@@ -1,6 +1,6 @@
 'use strict';
 const prefix = 'soundvision-sub-calc-';
-const cacheName = prefix + 'v7-20261221-2';
+const cacheName = prefix + 'v7-20261221-3';
 const base = new URL('./', self.location.href);
 const root = new URL('./', base).href;
 const shell = root;
@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
         const response = await fetch(url, {cache:'reload', credentials:'same-origin'});
         // Do not cache authentication redirects or error pages as the calculator.
         if (!response.ok || response.redirected || new URL(response.url).origin !== base.origin) throw new Error('Unusable app resource');
-        if (url === shell && !(await response.clone().text()).includes('<title>Soundvision Sub Calc</title>')) throw new Error('App shell missing');
+        if (url === shell && !(await response.clone().text()).includes('<h1>Soundvision Sub Calc</h1>')) throw new Error('App shell missing');
         await cache.put(url, response);
       }));
       await self.skipWaiting();
